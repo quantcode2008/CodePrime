@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root {
+  --radius: 0.5rem;
+  --background: #faf9f6;
+  --foreground: #141413;
+  --card: #ffffff;
+  --card-foreground: #141413;
+  --surface-subtle: #f3f1ec;
+  --primary: #0f6b63;
+  --primary-hover: #0b534d;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f1ec;
+  --secondary-foreground: #141413;
+  --muted: #f3f1ec;
+  --muted-foreground: #4a4945;
+  --accent: #e8e5dc;
+  --accent-foreground: #141413;
+  --destructive: #9f1239;
+  --destructive-foreground: #ffffff;
+  --border: #e4e1d9;
+  --border-strong: #c9c4b8;
+  --input: #c9c4b8;
+  --ring: #0f6b63;
+
+  --status-confirmed-bg: #ecfdf5;
+  --status-confirmed-border: #a7f3d0;
+  --status-confirmed-text: #065f46;
+
+  --status-unclear-bg: #fffbeb;
+  --status-unclear-border: #fcd34d;
+  --status-unclear-text: #92400e;
+
+  --status-missing-bg: #fff1f2;
+  --status-missing-border: #fecdd3;
+  --status-missing-text: #9f1239;
+}
+
+@theme inline {
+  --font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes briefready-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-subtle {
+  animation: briefready-fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .fade-in-subtle {
+    animation: none;
+  }
+}
