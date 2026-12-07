@@ -148,8 +148,8 @@ function escapeRegex(value: string): string {
 }
 
 function buildTermRegex(term: string): RegExp {
-  const pattern = `\\b${escapeRegex(term)}\\b`;
-  return new RegExp(pattern, "gi");
+  const pattern = `(?<![\\p{L}\\p{M}\\p{N}_])${escapeRegex(term)}(?![\\p{L}\\p{M}\\p{N}_])`;
+  return new RegExp(pattern, "giu");
 }
 
 function overlapsExisting(

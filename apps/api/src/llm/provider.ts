@@ -281,7 +281,7 @@ function isPromptInjectionSentence(sentence: string): boolean {
 
 function splitSentencesPreservingText(text: string): string[] {
   return text
-    .split(/(?<=[.!?])\s+|\n+/)
+    .split(/(?<=[.!?।])\s+|\n+/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
 }
@@ -299,9 +299,10 @@ function classifySentence(sentence: string): HeuristicMatch[] {
   const results: HeuristicMatch[] = [];
 
   if (
-    /\b(website|web\s+app|web\s+portal|portal|mobile\s+app|dashboard|landing\s+page|platform|e-?commerce|store|site|redesign)\b/.test(
+    /\b(website|web\s+app|web\s+portal|portal|mobile\s+app|dashboard|landing\s+page|platform|e-?commerce|store|site|redesign|sitio\s+web|página\s+web|tienda)\b/.test(
       lower,
-    )
+    ) ||
+    /वेबसाइट|पोर्टल|ऐप|ওয়েবসাইট|পোর্টাল|অ্যাপ/.test(sentence)
   ) {
     const hasCount = /\b\d+[-\s]+(?:page|screen|view)s?\b/i.test(sentence);
     const isHedged = /\b(something\s+like|maybe|might|not\s+sure)\b/.test(
@@ -319,9 +320,10 @@ function classifySentence(sentence: string): HeuristicMatch[] {
   }
 
   if (
-    /\b(book(?:ing)?|schedule|payment|checkout|stripe|login|auth(?:entication)?|search|menu|contact\s+form|form|notification|reminder|admin|analytics|calendar|map|cart)\b/.test(
+    /\b(book(?:ing)?|schedule|payment|checkout|stripe|login|auth(?:entication)?|search|menu|contact\s+form|form|notification|reminder|admin|analytics|calendar|map|cart|reservas?|pagos?|formulario|menú)\b/.test(
       lower,
-    )
+    ) ||
+    /बुकिंग|ऑनलाइन|পেমেন্ট|বুকিং/.test(sentence)
   ) {
     const isHedged = /\b(maybe|might|possibly|something\s+like)\b/.test(lower);
     results.push({
@@ -337,9 +339,10 @@ function classifySentence(sentence: string): HeuristicMatch[] {
 
   if (
     CONCRETE_DEADLINE_REGEX.test(sentence) ||
-    /\b(deadline|launch(?:ing)?|asap|soon|urgent|next\s+month|this\s+quarter|timeline|as\s+soon\s+as\s+possible)\b/.test(
+    /\b(deadline|launch(?:ing)?|asap|soon|urgent|next\s+month|this\s+quarter|timeline|as\s+soon\s+as\s+possible|pronto|urgente|lo\s+antes\s+posible)\b/.test(
       lower,
-    )
+    ) ||
+    /जल्दी|तुरंत|দ্রুত|শীঘ্রই/.test(sentence)
   ) {
     const hasConcreteDate = CONCRETE_DEADLINE_REGEX.test(sentence);
     results.push({
@@ -355,9 +358,10 @@ function classifySentence(sentence: string): HeuristicMatch[] {
 
   if (
     CONCRETE_BUDGET_REGEX.test(sentence) ||
-    /\b(budget|cost|price|affordable|cheap|inexpensive|quote|estimate)\b/.test(
+    /\b(budget|cost|price|affordable|cheap|inexpensive|quote|estimate|presupuesto|barato|económico)\b/.test(
       lower,
-    )
+    ) ||
+    /बजट|বাজেট/.test(sentence)
   ) {
     const hasNumber = CONCRETE_BUDGET_REGEX.test(sentence);
     results.push({
@@ -433,7 +437,12 @@ function classifySentence(sentence: string): HeuristicMatch[] {
     });
   }
 
-  if (results.length === 0 && VAGUE_DESCRIPTOR_REGEX.test(sentence)) {
+  if (
+    results.length === 0 &&
+    (VAGUE_DESCRIPTOR_REGEX.test(sentence) ||
+      /\b(moderno|limpio|rápido|sencillo)\b/i.test(sentence) ||
+      /आधुनिक|सरल|আধুনিক|সহজ/.test(sentence))
+  ) {
     results.push({
       category: "other",
       label: "Subjective quality or style expectation",
