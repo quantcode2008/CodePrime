@@ -9,6 +9,17 @@ import {
 
 const DEFAULT_ANALYSE_TIMEOUT_MS = 35_000;
 
+export function buildApiUrl(
+  path: string,
+  baseUrl: string = import.meta.env.VITE_API_URL ?? "",
+): string {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, "");
+  if (cleanBase.length === 0) {
+    return path;
+  }
+  return `${cleanBase}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export class AnalyseApiError extends Error {
   constructor(
     message: string,
@@ -32,7 +43,7 @@ export async function fetchApiHealth(
     );
   }
 
-  const response = await fetch("/api/health", {
+  const response = await fetch(buildApiUrl("/api/health"), {
     ...(signal !== undefined ? { signal } : {}),
   });
 
@@ -115,7 +126,7 @@ export async function analyseClientRequest(
 
   let response: Response;
   try {
-    response = await fetch("/api/analyse", {
+    response = await fetch(buildApiUrl("/api/analyse"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

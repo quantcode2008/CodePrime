@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AnalyseApiError,
   analyseClientRequest,
+  buildApiUrl,
   parseRetryAfterSeconds,
 } from "@/lib/api";
 
@@ -19,6 +20,13 @@ describe("api client", () => {
       value: true,
       configurable: true,
     });
+  });
+
+  it("builds relative URLs in dev and joins VITE_API_URL cleanly in production", () => {
+    expect(buildApiUrl("/api/health", "")).toBe("/api/health");
+    expect(
+      buildApiUrl("/api/analyse", "https://briefready-api.onrender.com/"),
+    ).toBe("https://briefready-api.onrender.com/api/analyse");
   });
 
   it("parses numeric and HTTP-date Retry-After headers", () => {

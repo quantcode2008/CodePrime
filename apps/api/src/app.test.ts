@@ -269,7 +269,7 @@ describe("@briefready/api routes and hardening", () => {
     expect(logChunks.join("\n")).not.toContain("Ignore previous instructions");
   });
 
-  it("selects provider mode from env vars", () => {
+  it("selects provider mode, rate limit, and strict production CORS from env vars", async () => {
     expect(loadConfig({}).providerName).toBe("mock");
     expect(
       loadConfig({
@@ -283,5 +283,42 @@ describe("@briefready/api routes and hardening", () => {
         OPENAI_API_KEY: "sk-openai-test",
       }).providerName,
     ).toBe("mock");
+
+    const customCfg = loadConfig({
+      NODE_ENV: "production",
+      WEB_ORIGIN: "https://briefready.vercel.app/",
+      RATE_LIMIT_WINDOW_MS: "30000",
+      RATE_LIMIT_MAX: "25",
+    });
+    expect(customCfg.allowedOrigins).toEqual(["https://briefready.vercel.app"]);
+    expect(customCfg.rateLimitWindowMs).toBe(30_000);
+    expect(customCfg.rateLimitMax).toBe(25);
+
+    expect(() => loadConfig({ NODE_ENV: "production" })).toThrow(
+      "WEB_ORIGIN must be explicitly set",
+    );
+    expect(() =>
+      loadConfig({ NODE_ENV: "production", WEB_ORIGIN: "*" }),
+    ).toThrow("Wildcard");
+
+    const lockedApp = createApp({
+      webOrigin: customCfg.allowedOrigins,
+      enableRateLimit: false,
+    });
+    const allowedRes = await request(lockedApp)
+      .get("/api/health")
+      .set("Origin", "https://briefready.vercel.app");
+    expect(allowedRes.status).toBe(200);
+    expect(allowedRes.headers["access-control-allow-origin"]).toBe(
+      "https://briefready.vercel.app",
+    );
+
+    const blockedRes = await request(lockedApp)
+      .get("/api/health")
+      .set("Origin", "https://evil.example.com");
+    expect(blockedRes.status).toBe(403);
+    expect(ApiErrorSchema.parse(blockedRes.body).error.code).toBe(
+      "CORS_FORBIDDEN",
+    );
   });
 });

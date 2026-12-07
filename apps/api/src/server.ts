@@ -10,16 +10,21 @@ const provider = createLlmProvider(config);
 
 const app = createApp({
   provider,
-  webOrigin: config.webOrigin,
+  webOrigin: config.allowedOrigins,
   logger,
+  analyseRateLimitWindowMs: config.rateLimitWindowMs,
+  analyseRateLimitMax: config.rateLimitMax,
 });
 
 app.listen(config.port, () => {
   logger.info(
     {
+      nodeEnv: config.nodeEnv,
       port: config.port,
       mode: provider.mode,
       provider: provider.name,
+      rateLimitWindowMs: config.rateLimitWindowMs,
+      rateLimitMax: config.rateLimitMax,
     },
     "BriefReady API server listening",
   );

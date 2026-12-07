@@ -22,9 +22,10 @@ import { AnalyseService } from "@/services/analyse.js";
 
 export interface CreateAppOptions {
   provider?: LlmProvider;
-  webOrigin: string;
+  webOrigin: string | readonly string[];
   logger?: Logger;
   enableRateLimit?: boolean;
+  analyseRateLimitWindowMs?: number;
   analyseRateLimitMax?: number;
 }
 
@@ -53,10 +54,29 @@ export function createApp(options: CreateAppOptions): Express {
   const provider = options.provider ?? new MockLlmProvider();
   const analyseService = new AnalyseService(provider);
 
+  const rawOrigins: readonly string[] =
+    typeof options.webOrigin === "string"
+      ? [options.webOrigin]
+      : options.webOrigin;
+  const allowedOrigins = rawOrigins.map((origin) =>
+    origin.trim().replace(/\/+$/, ""),
+  );
+
   app.use(helmet());
   app.use(
     cors({
-      origin: options.webOrigin,
+      origin: (requestOrigin, callback) => {
+        if (requestOrigin === undefined) {
+          callback(null, true);
+          return;
+        }
+        const normalized = requestOrigin.trim().replace(/\/+$/, "");
+        if (allowedOrigins.includes(normalized)) {
+          callback(null, true);
+          return;
+        }
+        callback(new AppError(403, "CORS_FORBIDDEN", "Origin not allowed."));
+      },
       methods: ["GET", "POST", "OPTIONS"],
     }),
   );
@@ -102,7 +122,7 @@ export function createApp(options: CreateAppOptions): Express {
     app.use(
       "/api/analyse",
       rateLimit({
-        windowMs: 60_000,
+        windowMs: options.analyseRateLimitWindowMs ?? 60_000,
         limit: options.analyseRateLimitMax ?? 10,
         standardHeaders: true,
         legacyHeaders: false,

@@ -1,0 +1,10 @@
+node_modules
+.git
+.env
+.env.local
+apps/api/.env
+apps/web/.env
+apps/web/dist
+coverage
+*.tsbuildinfo
+.DS_Store

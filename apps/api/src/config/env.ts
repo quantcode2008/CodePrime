@@ -2,6 +2,9 @@ import { z } from "zod";
 import type { HealthMode } from "@briefready/shared";
 
 const EnvSchema = z.object({
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   WEB_ORIGIN: z.string().trim().min(1).optional(),
   CORS_ORIGIN: z.string().trim().min(1).optional(),
@@ -19,13 +22,22 @@ const EnvSchema = z.object({
   OPENAI_API_KEY: z.string().trim().optional().default(""),
   OPENAI_BASE_URL: z.string().trim().url().default("https://api.openai.com/v1"),
   OPENAI_MODEL: z.string().trim().min(1).default("gpt-4o-mini"),
+  RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(3_600_000)
+    .default(60_000),
+  RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(10),
 });
 
 export type SelectedProviderName = "anthropic" | "openai" | "mock";
 
 export interface ApiConfig {
+  readonly nodeEnv: "development" | "test" | "production";
   readonly port: number;
   readonly webOrigin: string;
+  readonly allowedOrigins: readonly string[];
   readonly logLevel: z.infer<typeof EnvSchema>["LOG_LEVEL"];
   readonly providerName: SelectedProviderName;
   readonly mode: HealthMode;
@@ -34,12 +46,45 @@ export interface ApiConfig {
   readonly openaiApiKey: string;
   readonly openaiBaseUrl: string;
   readonly openaiModel: string;
+  readonly rateLimitWindowMs: number;
+  readonly rateLimitMax: number;
+}
+
+export function parseAllowedOrigins(rawOrigin: string): string[] {
+  const origins = rawOrigin
+    .split(",")
+    .map((entry) => entry.trim().replace(/\/+$/, ""))
+    .filter((entry) => entry.length > 0);
+
+  if (origins.length === 0) {
+    throw new Error("WEB_ORIGIN must contain at least one valid origin URL.");
+  }
+
+  for (const origin of origins) {
+    if (origin === "*") {
+      throw new Error("Wildcard '*' is not permitted for WEB_ORIGIN.");
+    }
+    const parsedUrl = new URL(origin);
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      throw new Error(`WEB_ORIGIN must use http or https protocol: ${origin}`);
+    }
+  }
+
+  return origins;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const parsed = EnvSchema.parse(env);
-  const webOrigin =
-    parsed.WEB_ORIGIN ?? parsed.CORS_ORIGIN ?? "http://localhost:5173";
+  const configuredOrigin = parsed.WEB_ORIGIN ?? parsed.CORS_ORIGIN;
+
+  if (parsed.NODE_ENV === "production" && configuredOrigin === undefined) {
+    throw new Error(
+      "WEB_ORIGIN must be explicitly set when NODE_ENV=production.",
+    );
+  }
+
+  const webOrigin = configuredOrigin ?? "http://localhost:5173";
+  const allowedOrigins = parseAllowedOrigins(webOrigin);
 
   let providerName: SelectedProviderName = "mock";
   if (!parsed.MOCK_MODE && parsed.LLM_PROVIDER !== "mock") {
@@ -55,8 +100,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   }
 
   return {
+    nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
-    webOrigin,
+    webOrigin: allowedOrigins[0] ?? webOrigin,
+    allowedOrigins,
     logLevel: parsed.LOG_LEVEL,
     providerName,
     mode: providerName === "mock" ? "mock" : "live",
@@ -65,5 +112,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     openaiApiKey: parsed.OPENAI_API_KEY,
     openaiBaseUrl: parsed.OPENAI_BASE_URL.replace(/\/+$/, ""),
     openaiModel: parsed.OPENAI_MODEL,
+    rateLimitWindowMs: parsed.RATE_LIMIT_WINDOW_MS,
+    rateLimitMax: parsed.RATE_LIMIT_MAX,
   };
 }
