@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HealthModeSchema } from "@/schemas/health.js";
+import { HealthModeSchema } from "./health.js";
 
 export const MAX_PROJECT_NAME_LENGTH = 100;
 export const MIN_REQUEST_TEXT_LENGTH = 20;

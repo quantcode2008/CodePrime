@@ -3,7 +3,7 @@ export {
   HealthStatusSchema,
   type HealthMode,
   type HealthStatus,
-} from "@/schemas/health.js";
+} from "./schemas/health.js";
 
 export {
   AnalyseMetaSchema,
@@ -34,4 +34,4 @@ export {
   type ClarifyingQuestion,
   type QuestionPriority,
   type VagueTerm,
-} from "@/schemas/brief.js";
+} from "./schemas/brief.js";

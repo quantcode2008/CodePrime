@@ -12,14 +12,14 @@ import {
   type QuestionPriority,
   type VagueTerm,
 } from "@briefready/shared";
-import { AppError } from "@/lib/errors.js";
+import { AppError } from "../lib/errors.js";
 import {
   findVagueTermsInText,
   resolveVagueTermOffsets,
-} from "@/lib/vagueTerms.js";
-import { verifyBriefItemQuotes } from "@/lib/verifyQuotes.js";
-import type { LlmProvider } from "@/llm/provider.js";
-import { LlmExtractionSchema, type LlmExtraction } from "@/llm/schema.js";
+} from "../lib/vagueTerms.js";
+import { verifyBriefItemQuotes } from "../lib/verifyQuotes.js";
+import type { LlmProvider } from "../llm/provider.js";
+import { LlmExtractionSchema, type LlmExtraction } from "../llm/schema.js";
 
 const PRIORITY_ORDER: Record<QuestionPriority, number> = {
   high: 0,

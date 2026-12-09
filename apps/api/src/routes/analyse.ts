@@ -5,8 +5,8 @@ import {
   type Response,
 } from "express";
 import { AnalyseRequestSchema } from "@briefready/shared";
-import { AppError } from "@/lib/errors.js";
-import type { AnalyseService } from "@/services/analyse.js";
+import { AppError } from "../lib/errors.js";
+import type { AnalyseService } from "../services/analyse.js";
 
 export function createAnalyseRouter(analyseService: AnalyseService): Router {
   const router = Router();

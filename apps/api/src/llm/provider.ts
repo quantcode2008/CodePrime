@@ -5,10 +5,10 @@ import type {
   ClarifyingQuestion,
   HealthMode,
 } from "@briefready/shared";
-import type { ApiConfig } from "@/config/env.js";
-import { AppError } from "@/lib/errors.js";
-import { ANALYSE_SYSTEM_PROMPT, buildAnalyseUserPrompt } from "@/llm/prompt.js";
-import { ANALYSE_JSON_SCHEMA, type LlmExtraction } from "@/llm/schema.js";
+import type { ApiConfig } from "../config/env.js";
+import { AppError } from "../lib/errors.js";
+import { ANALYSE_SYSTEM_PROMPT, buildAnalyseUserPrompt } from "./prompt.js";
+import { ANALYSE_JSON_SCHEMA, type LlmExtraction } from "./schema.js";
 
 export interface LlmExtractInput {
   projectName?: string | undefined;

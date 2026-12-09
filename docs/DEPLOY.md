@@ -43,7 +43,7 @@ BriefReady can be deployed either as a **single multi-service Vercel project** (
 
 The root `vercel.json` defines two services under `services`:
 
-- `api` (`apps/api`, `express`, entrypoint `dist/server.js`) routed from `/api/(.*)`
+- `api` (`apps/api`, `express`, entrypoint `src/server.ts`) routed from `/api/(.*)`
 - `web` (`apps/web`, `vite`, SPA fallback rewrite to `/index.html`) routed from `/(.*)`
 
 1. In Vercel, click **Add New → Project** and import this repository with Root Directory `.`.

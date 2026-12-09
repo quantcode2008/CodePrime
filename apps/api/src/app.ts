@@ -14,11 +14,11 @@ import {
   HealthStatusSchema,
   type ApiError,
 } from "@briefready/shared";
-import { AppError } from "@/lib/errors.js";
-import { createLogger } from "@/lib/logger.js";
-import { MockLlmProvider, type LlmProvider } from "@/llm/provider.js";
-import { createAnalyseRouter } from "@/routes/analyse.js";
-import { AnalyseService } from "@/services/analyse.js";
+import { AppError } from "./lib/errors.js";
+import { createLogger } from "./lib/logger.js";
+import { MockLlmProvider, type LlmProvider } from "./llm/provider.js";
+import { createAnalyseRouter } from "./routes/analyse.js";
+import { AnalyseService } from "./services/analyse.js";
 
 export interface CreateAppOptions {
   provider?: LlmProvider;
