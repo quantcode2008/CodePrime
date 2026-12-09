@@ -27,6 +27,7 @@ export interface CreateAppOptions {
   enableRateLimit?: boolean;
   analyseRateLimitWindowMs?: number;
   analyseRateLimitMax?: number;
+  trustProxy?: boolean | number;
 }
 
 function buildApiError(code: string, message: string): ApiError {
@@ -50,6 +51,7 @@ function isPayloadTooLargeError(err: unknown): boolean {
 
 export function createApp(options: CreateAppOptions): Express {
   const app = express();
+  app.set("trust proxy", options.trustProxy ?? 1);
   const logger = options.logger ?? createLogger("silent");
   const provider = options.provider ?? new MockLlmProvider();
   const analyseService = new AnalyseService(provider);

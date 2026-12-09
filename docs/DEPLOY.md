@@ -1,9 +1,13 @@
 # Deploying BriefReady
 
-BriefReady splits cleanly into two stateless services with no database:
+BriefReady can be deployed either as a **single multi-service Vercel project** (`vercel.json` at the repo root) or split across **Vercel (web)** + **Render/Railway (`Dockerfile`)**:
 
-- **Web (`apps/web`)** → Static React + Vite SPA deployed to **Vercel**
-- **API (`apps/api`)** → Node + Express TypeScript server deployed to **Render** or **Railway** via Docker (`Dockerfile`)
+- **Vercel Services (recommended, single domain):**
+  - `web` (`apps/web`, `vite`) → served at `/(.*)`
+  - `api` (`apps/api`, `express`) → served at `/api/(.*)`
+- **Split Hosting (optional):**
+  - **Web (`apps/web`)** → Vercel
+  - **API (`apps/api`)** → Render or Railway via Docker (`Dockerfile`)
 
 ---
 
@@ -35,7 +39,24 @@ BriefReady splits cleanly into two stateless services with no database:
 
 ---
 
-## 2. Deploy the API (Choose Render or Railway)
+## 2. Deploy Both Services Together on Vercel (`vercel.json`)
+
+The root `vercel.json` defines two services under `services`:
+
+- `api` (`apps/api`, `express`, entrypoint `dist/server.js`) routed from `/api/(.*)`
+- `web` (`apps/web`, `vite`, SPA fallback rewrite to `/index.html`) routed from `/(.*)`
+
+1. In Vercel, click **Add New → Project** and import this repository with Root Directory `.`.
+2. Leave `VITE_API_URL` **unset** so the frontend calls relative `/api/*` paths on the same domain.
+3. Add server environment variables (`ANTHROPIC_API_KEY` and/or `OPENAI_API_KEY`, or `MOCK_MODE=true`). On Vercel (`VERCEL=1`), `apps/api` automatically allows `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_BRANCH_URL`, and `VERCEL_URL` for CORS (set `WEB_ORIGIN` explicitly if you attach additional custom domains).
+4. Test locally with all services wired together via:
+   ```bash
+   vercel dev
+   ```
+
+---
+
+## 3. Alternative: Deploy the API Separately (Render or Railway)
 
 ### Option A: Render (`render.yaml` + `Dockerfile`)
 
@@ -67,14 +88,10 @@ BriefReady splits cleanly into two stateless services with no database:
 
 ---
 
-## 3. Deploy the Web App to Vercel (`vercel.json`)
+## 4. Deploy Standalone Web App (When Using Render/Railway API)
 
-1. In Vercel, click **Add New → Project** and import this repository.
-2. Keep the Root Directory as `.` (the root `vercel.json` builds `@briefready/shared` + `@briefready/web`, outputs `apps/web/dist`, and configures SPA fallback rewrites to `/index.html`).
-3. Add the environment variable:
-   - `VITE_API_URL=https://your-deployed-api-url` (no trailing slash).
-4. Deploy and note the assigned production domain (e.g. `https://briefready.vercel.app`).
-5. **Lock Production CORS**: Go back to Render/Railway and set `WEB_ORIGIN` to the exact `https://` Vercel URL (no trailing slash, no `*`), then redeploy/restart the API service.
+1. Deploy `apps/web` to Vercel (or set `VITE_API_URL=https://your-deployed-api-url` with no trailing slash).
+2. **Lock Production CORS**: On Render/Railway, set `WEB_ORIGIN` to your exact `https://` frontend URL (no trailing slash, no `*`), then redeploy/restart the API service.
 
 ---
 

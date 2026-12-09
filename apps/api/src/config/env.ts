@@ -29,6 +29,10 @@ const EnvSchema = z.object({
     .max(3_600_000)
     .default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(10),
+  VERCEL: z.string().trim().optional(),
+  VERCEL_URL: z.string().trim().optional(),
+  VERCEL_BRANCH_URL: z.string().trim().optional(),
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().trim().optional(),
 });
 
 export type SelectedProviderName = "anthropic" | "openai" | "mock";
@@ -73,18 +77,54 @@ export function parseAllowedOrigins(rawOrigin: string): string[] {
   return origins;
 }
 
+function normalizeVercelHost(hostOrUrl: string | undefined): string | null {
+  if (hostOrUrl === undefined) {
+    return null;
+  }
+  const trimmed = hostOrUrl.trim().replace(/\/+$/, "");
+  if (trimmed.length === 0) {
+    return null;
+  }
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const parsed = EnvSchema.parse(env);
   const configuredOrigin = parsed.WEB_ORIGIN ?? parsed.CORS_ORIGIN;
 
-  if (parsed.NODE_ENV === "production" && configuredOrigin === undefined) {
+  const vercelOrigins =
+    parsed.VERCEL === "1"
+      ? [
+          parsed.VERCEL_PROJECT_PRODUCTION_URL,
+          parsed.VERCEL_BRANCH_URL,
+          parsed.VERCEL_URL,
+        ]
+          .map((entry) => normalizeVercelHost(entry))
+          .filter((entry): entry is string => entry !== null)
+      : [];
+
+  if (
+    parsed.NODE_ENV === "production" &&
+    configuredOrigin === undefined &&
+    vercelOrigins.length === 0
+  ) {
     throw new Error(
       "WEB_ORIGIN must be explicitly set when NODE_ENV=production.",
     );
   }
 
-  const webOrigin = configuredOrigin ?? "http://localhost:5173";
-  const allowedOrigins = parseAllowedOrigins(webOrigin);
+  const explicitOrigins =
+    configuredOrigin !== undefined ? parseAllowedOrigins(configuredOrigin) : [];
+  const combinedOrigins =
+    explicitOrigins.length > 0 || vercelOrigins.length > 0
+      ? Array.from(new Set([...explicitOrigins, ...vercelOrigins]))
+      : ["http://localhost:5173", "http://localhost:3000"];
+
+  const allowedOrigins = parseAllowedOrigins(combinedOrigins.join(","));
+  const webOrigin = allowedOrigins[0] ?? "http://localhost:5173";
 
   let providerName: SelectedProviderName = "mock";
   if (!parsed.MOCK_MODE && parsed.LLM_PROVIDER !== "mock") {

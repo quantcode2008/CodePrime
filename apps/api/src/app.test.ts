@@ -294,6 +294,23 @@ describe("@briefready/api routes and hardening", () => {
     expect(customCfg.rateLimitWindowMs).toBe(30_000);
     expect(customCfg.rateLimitMax).toBe(25);
 
+    const devCfg = loadConfig({});
+    expect(devCfg.allowedOrigins).toEqual([
+      "http://localhost:5173",
+      "http://localhost:3000",
+    ]);
+
+    const vercelCfg = loadConfig({
+      NODE_ENV: "production",
+      VERCEL: "1",
+      VERCEL_PROJECT_PRODUCTION_URL: "briefready.vercel.app",
+      VERCEL_URL: "briefready-preview-123.vercel.app",
+    });
+    expect(vercelCfg.allowedOrigins).toEqual([
+      "https://briefready.vercel.app",
+      "https://briefready-preview-123.vercel.app",
+    ]);
+
     expect(() => loadConfig({ NODE_ENV: "production" })).toThrow(
       "WEB_ORIGIN must be explicitly set",
     );
@@ -320,5 +337,15 @@ describe("@briefready/api routes and hardening", () => {
     expect(ApiErrorSchema.parse(blockedRes.body).error.code).toBe(
       "CORS_FORBIDDEN",
     );
+
+    const proxiedRateLimitedApp = createApp({
+      webOrigin: "https://briefready.vercel.app",
+      analyseRateLimitMax: 2,
+    });
+    const proxiedRes = await request(proxiedRateLimitedApp)
+      .post("/api/analyse")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .send({ requestText: "We need a company website for our practice." });
+    expect(proxiedRes.status).toBe(200);
   });
 });
